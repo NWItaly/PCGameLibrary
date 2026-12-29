@@ -145,7 +145,13 @@
     "clearWarning1": "This operation is irreversible — use after verifying your data",
     "clearWarning2": "Also removes [PENDING] markers left by interrupted operations",
     "clearingInProgress": "Clearing in progress…",
-    "clearErrors": "Clear errors"
+    "clearErrors": "Clear errors",
+    "maintenance": "Maintenance",
+    "reprocessJsonTitle": "Reprocess Steam JSON",
+    "reprocessJsonSubtitle": "Update owned games using the JSON already saved in the \"json\" sheet",
+    "reprocessJsonDetail1": "No new calls to Steam",
+    "reprocessJsonDetail2": "Allows data to be reprocessed after changes to the procedure",
+    "reprocessJsonStart": "Start reprocessing"
   },
   "search": {
     "advancedTitle": "Advanced search",
