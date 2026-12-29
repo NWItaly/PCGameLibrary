@@ -9,6 +9,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { firstValueFrom } from 'rxjs';
 import { SteamBulkUpdateService } from '../../core/services/steam-bulk-update.service';
+import { SteamJsonReprocessService } from '../../core/services/steam-json-reprocess.service';
 import { BulkOperationService } from '../../core/services/bulk-operation.service';
 import { SheetsService } from '../../core/services/sheets.service';
 import { BulkProgressDialogComponent } from '../../shared/bulk-progress-dialog/bulk-progress-dialog.component';
@@ -34,6 +35,7 @@ import { TranslocoModule } from '@jsverse/transloco';
 export class AdminComponent {
     private readonly dialog = inject(MatDialog);
     private readonly steamBulk = inject(SteamBulkUpdateService);
+    private readonly steamJsonReprocess = inject(SteamJsonReprocessService);
     private readonly bulk = inject(BulkOperationService);
     private readonly sheets = inject(SheetsService);
 
@@ -73,6 +75,24 @@ export class AdminComponent {
         });
 
         this.steamBulk.run(this.steamOptions()).then(() => {
+            dialogRef.disableClose = false;
+        });
+    }
+
+    startSteamJsonReprocess(): void {
+        this.bulk.reset();
+
+        const dialogRef = this.dialog.open(BulkProgressDialogComponent, {
+            data: {
+                operationLabel: 'Rielaborazione JSON Steam',
+                onAbort: () => this.steamJsonReprocess.abort(),
+            },
+            disableClose: true,
+            width: '600px',
+            maxWidth: '95vw',
+        });
+
+        this.steamJsonReprocess.run().then(() => {
             dialogRef.disableClose = false;
         });
     }

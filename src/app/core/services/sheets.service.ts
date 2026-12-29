@@ -1,7 +1,7 @@
 // sheets.service.ts
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { from, Observable, map, switchMap } from 'rxjs';
+import { from, Observable, map, switchMap, shareReplay } from 'rxjs';
 import { AuthService } from './auth.service';
 import {
   Game,
@@ -23,6 +23,7 @@ const RANGE = `${environment.sheetName}!A:${String.fromCharCode(65 + SHEET_LASTC
 export class SheetsService {
   private http = inject(HttpClient);
   private auth = inject(AuthService);
+  private jsonSheetReady$: Observable<void> | null = null;
 
   /** Costruisce gli headers con il token corrente */
   private get headers(): HttpHeaders {
@@ -107,7 +108,62 @@ export class SheetsService {
     );
   }
 
+  /** Legge tutte le coppie IDSteam/json salvate nel foglio "json". */
+  getSteamJsonRows(): Observable<{ steamId: string; json: string }[]> {
+    const url = `${BASE}/${this.spreadsheetId}/values/json!A2:B`
+      + '?valueRenderOption=UNFORMATTED_VALUE';
+
+    return this.withValidToken(() =>
+      this.http.get<any>(url, { headers: this.headers }).pipe(
+        map(res => (res.values ?? [])
+          .map((row: any[]) => ({
+            steamId: row[0] == null ? '' : String(row[0]).trim(),
+            json: row[1] == null ? '' : String(row[1]),
+          }))
+          .filter((row: { steamId: string; json: string }) =>
+            row.steamId !== '' && row.json !== ''
+          )
+        )
+      )
+    );
+  }
+
   // ── WRITE ───────────────────────────────────────────────────────────────────
+
+  /** Salva l'ID Steam e la risposta grezza ricevuta da Steam nel foglio "json". */
+  appendSteamJson(steamId: string, json: string): Observable<any> {
+    return this.ensureJsonSheet().pipe(
+      switchMap(() => {
+        const readUrl = `${BASE}/${this.spreadsheetId}/values/json!A2:B`
+          + '?majorDimension=ROWS&valueRenderOption=UNFORMATTED_VALUE';
+        return this.withValidToken(() =>
+          this.http.get<any>(readUrl, { headers: this.headers })
+        ).pipe(
+          switchMap((res) => {
+            const rows: any[][] = res.values ?? [];
+            const existingIndex = rows.findIndex(row =>
+              row[0] != null && String(row[0]).trim() === steamId.trim()
+            );
+
+            if (existingIndex >= 0) {
+              const rowNumber = existingIndex + 2;
+              const updateUrl = `${BASE}/${this.spreadsheetId}/values/json!A${rowNumber}:B${rowNumber}`
+                + '?valueInputOption=RAW';
+              return this.withValidToken(() =>
+                this.http.put(updateUrl, { values: [[steamId, json]] }, { headers: this.headers })
+              );
+            }
+
+            const appendUrl = `${BASE}/${this.spreadsheetId}/values/json!A:B`
+              + ':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS';
+            return this.withValidToken(() =>
+              this.http.post(appendUrl, { values: [[steamId, json]] }, { headers: this.headers })
+            );
+          })
+        );
+      })
+    );
+  }
 
   /**
    * Aggiunge un nuovo gioco al foglio in due passi:
@@ -199,6 +255,44 @@ export class SheetsService {
   }
 
   // ── HELPERS PRIVATI ─────────────────────────────────────────────────────────
+
+  /** Crea il foglio "json" con intestazione se non esiste già. */
+  private ensureJsonSheet(): Observable<void> {
+    if (!this.jsonSheetReady$) {
+      this.jsonSheetReady$ = this.withValidToken(() => {
+        const metadataUrl = `${BASE}/${this.spreadsheetId}?fields=sheets.properties.title`;
+        return this.http.get<any>(metadataUrl, { headers: this.headers }).pipe(
+          switchMap((metadata) => {
+            const exists = (metadata.sheets ?? [])
+              .some((sheet: any) => sheet.properties?.title === 'json');
+            if (exists) return from([undefined]);
+
+            const createUrl = `${BASE}/${this.spreadsheetId}:batchUpdate`;
+            const createBody = {
+              requests: [{
+                addSheet: {
+                  properties: { title: 'json' },
+                },
+              }],
+            };
+            return this.http.post(createUrl, createBody, { headers: this.headers }).pipe(
+              switchMap(() => {
+                const headerUrl = `${BASE}/${this.spreadsheetId}/values/json!A1:B1`
+                  + '?valueInputOption=RAW';
+                return this.http.put(
+                  headerUrl,
+                  { values: [['IDSteam', 'json']] },
+                  { headers: this.headers }
+                );
+              })
+            );
+          }),
+          map(() => undefined)
+        );
+      }).pipe(shareReplay({ bufferSize: 1, refCount: false }));
+    }
+    return this.jsonSheetReady$;
+  }
 
   /**
    * Scrive le colonne editabili di un gioco su una riga specifica.

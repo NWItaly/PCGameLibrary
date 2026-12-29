@@ -93,10 +93,43 @@
     <section class="admin-section">
         <h2 class="section-title">
             <mat-icon class="section-icon">build</mat-icon>
-            Manutenzione
+            {{ 'admin.maintenance' | transloco }}
         </h2>
 
         <div class="cards-grid">
+
+            <!-- Card: rielabora JSON Steam salvati -->
+            <mat-card class="operation-card">
+                <mat-card-header>
+                    <mat-icon mat-card-avatar class="card-avatar-icon">
+                        data_object
+                    </mat-icon>
+                    <mat-card-title>{{ 'admin.reprocessJsonTitle' | transloco }}</mat-card-title>
+                    <mat-card-subtitle>
+                        {{ 'admin.reprocessJsonSubtitle' | transloco }}
+                    </mat-card-subtitle>
+                </mat-card-header>
+
+                <mat-card-content class="card-content">
+                    <ul class="card-details">
+                        <li>
+                            <mat-icon class="detail-icon">cloud_off</mat-icon>
+                            {{ 'admin.reprocessJsonDetail1' | transloco }}
+                        </li>
+                        <li>
+                            <mat-icon class="detail-icon">sync</mat-icon>
+                            {{ 'admin.reprocessJsonDetail2' | transloco }}
+                        </li>
+                    </ul>
+                </mat-card-content>
+
+                <mat-card-actions>
+                    <button mat-flat-button color="primary" (click)="startSteamJsonReprocess()">
+                        <mat-icon>play_arrow</mat-icon>
+                        {{ 'admin.reprocessJsonStart' | transloco }}
+                    </button>
+                </mat-card-actions>
+            </mat-card>
 
             <!-- Card: svuota colonna errori -->
             <mat-card class="operation-card">

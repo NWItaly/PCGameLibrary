@@ -1,8 +1,9 @@
 // steam.service.ts
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { from, Observable, switchMap, map } from 'rxjs';
+import { catchError, from, Observable, of, switchMap, map } from 'rxjs';
 import { AuthService } from './auth.service';
+import { SheetsService } from './sheets.service';
 import { environment } from '../../../environments/environment';
 
 export interface SteamGameData {
@@ -86,6 +87,7 @@ const SCRIPT_API = 'https://script.googleapis.com/v1/scripts';
 export class SteamService {
   private http = inject(HttpClient);
   private auth = inject(AuthService);
+  private sheets = inject(SheetsService);
 
   /**
    * Carica i metadati di un gioco Steam invocando la funzione `getSteamData`
@@ -109,7 +111,7 @@ export class SteamService {
         };
         return this.http.post<ScriptApiResponse>(url, body, { headers });
       }),
-      map((res) => {
+      switchMap((res) => {
         if (res.error) {
           // Il messaggio utile è in details[0].errorMessage, non in error.message
           // che contiene sempre il generico "ScriptError"
@@ -119,7 +121,16 @@ export class SteamService {
         if (!res.response?.result) {
           throw new Error('Risposta Apps Script vuota');
         }
-        return this.mapSteamData(res.response.result);
+
+        const rawData = res.response.result;
+        const json = JSON.stringify(rawData);
+        return this.sheets.appendSteamJson(steamId, json).pipe(
+          catchError((err) => {
+            console.error(`Errore salvataggio JSON Steam ${steamId}:`, err);
+            return of(null);
+          }),
+          map(() => this.mapSteamData(rawData))
+        );
       })
     );
   }
@@ -131,6 +142,16 @@ export class SteamService {
    *   "English<strong>*</strong>, Italian<strong>*</strong>, French..."
    * Rimuoviamo i tag HTML prima di cercare "Italian".
    */
+  mapSteamJson(json: string): SteamGameData {
+    let data: unknown;
+    try {
+      data = JSON.parse(json);
+    } catch {
+      throw new Error('JSON Steam non valido');
+    }
+    return this.mapSteamData(data as SteamRawData);
+  }
+
   private mapSteamData(d: SteamRawData): SteamGameData {
     // Rimuove tutti i tag HTML dalla stringa delle lingue
     const languages = d.supported_languages?.replace(/<[^>]*>/g, '') ?? '';

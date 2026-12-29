@@ -1,0 +1,11 @@
+{
+	"folders": [
+		{
+			"path": "."
+		}
+	],
+	"settings": {
+		"taskExplorer.enableSideBar": true,
+		"taskExplorer.enableExplorerView": true
+	}
+}
