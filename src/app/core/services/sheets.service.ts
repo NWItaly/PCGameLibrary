@@ -108,9 +108,9 @@ export class SheetsService {
     );
   }
 
-  /** Legge tutte le coppie IDSteam/json salvate nel foglio "json". */
+  /** Legge tutti i record IDSteam/data/json salvati nel foglio "json". */
   getSteamJsonRows(): Observable<{ steamId: string; json: string }[]> {
-    const url = `${BASE}/${this.spreadsheetId}/values/json!A2:B`
+    const url = `${BASE}/${this.spreadsheetId}/values/json!A2:C`
       + '?valueRenderOption=UNFORMATTED_VALUE';
 
     return this.withValidToken(() =>
@@ -118,7 +118,8 @@ export class SheetsService {
         map(res => (res.values ?? [])
           .map((row: any[]) => ({
             steamId: row[0] == null ? '' : String(row[0]).trim(),
-            json: row[1] == null ? '' : String(row[1]),
+            data: row[1] == null ? '' : String(row[1]),
+            json: row[2] == null ? '' : String(row[2])
           }))
           .filter((row: { steamId: string; json: string }) =>
             row.steamId !== '' && row.json !== ''
@@ -134,7 +135,7 @@ export class SheetsService {
   appendSteamJson(steamId: string, json: string): Observable<any> {
     return this.ensureJsonSheet().pipe(
       switchMap(() => {
-        const readUrl = `${BASE}/${this.spreadsheetId}/values/json!A2:B`
+        const readUrl = `${BASE}/${this.spreadsheetId}/values/json!A2:C`
           + '?majorDimension=ROWS&valueRenderOption=UNFORMATTED_VALUE';
         return this.withValidToken(() =>
           this.http.get<any>(readUrl, { headers: this.headers })
@@ -147,17 +148,21 @@ export class SheetsService {
 
             if (existingIndex >= 0) {
               const rowNumber = existingIndex + 2;
-              const updateUrl = `${BASE}/${this.spreadsheetId}/values/json!A${rowNumber}:B${rowNumber}`
+              const updateUrl = `${BASE}/${this.spreadsheetId}/values/json!A${rowNumber}:C${rowNumber}`
                 + '?valueInputOption=RAW';
               return this.withValidToken(() =>
-                this.http.put(updateUrl, { values: [[steamId, json]] }, { headers: this.headers })
+                this.http.put(updateUrl, {
+                  values: [[steamId, new Date().toISOString(), json]],
+                }, { headers: this.headers })
               );
             }
 
-            const appendUrl = `${BASE}/${this.spreadsheetId}/values/json!A:B`
+            const appendUrl = `${BASE}/${this.spreadsheetId}/values/json!A:C`
               + ':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS';
             return this.withValidToken(() =>
-              this.http.post(appendUrl, { values: [[steamId, json]] }, { headers: this.headers })
+              this.http.post(appendUrl, {
+                values: [[steamId, new Date().toISOString(), json]],
+              }, { headers: this.headers })
             );
           })
         );
@@ -265,7 +270,15 @@ export class SheetsService {
           switchMap((metadata) => {
             const exists = (metadata.sheets ?? [])
               .some((sheet: any) => sheet.properties?.title === 'json');
-            if (exists) return from([undefined]);
+            if (exists) {
+              const headerUrl = `${BASE}/${this.spreadsheetId}/values/json!A1:C1`
+                + '?valueInputOption=RAW';
+              return this.http.put(
+                headerUrl,
+                { values: [['IDSteam', 'Data', 'json']] },
+                { headers: this.headers }
+              );
+            }
 
             const createUrl = `${BASE}/${this.spreadsheetId}:batchUpdate`;
             const createBody = {
@@ -277,11 +290,11 @@ export class SheetsService {
             };
             return this.http.post(createUrl, createBody, { headers: this.headers }).pipe(
               switchMap(() => {
-                const headerUrl = `${BASE}/${this.spreadsheetId}/values/json!A1:B1`
+                const headerUrl = `${BASE}/${this.spreadsheetId}/values/json!A1:C1`
                   + '?valueInputOption=RAW';
                 return this.http.put(
                   headerUrl,
-                  { values: [['IDSteam', 'json']] },
+                  { values: [['IDSteam', 'Data', 'json']] },
                   { headers: this.headers }
                 );
               })
