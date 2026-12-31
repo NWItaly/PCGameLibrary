@@ -18,7 +18,8 @@
     "language": "Language",
     "backup": "Backup",
     "backupRunning": "Backup in progress...",
-    "backupNone": "No backup available"
+    "backupNone": "No backup available",
+    "releasedVersion": "Released version:"
   },
   "list": {
     "search": "Search game...",
@@ -29,7 +30,8 @@
     "empty": "No games found.",
     "noLoggedIn": "Log in to see your library.",
     "emptySearch": "No results for \"{{ query }}\".",
-    "sort": "Sort by"
+    "sort": "Sort by",
+    "backToTop": "Back to top"
   },
   "sort": {
     "title": "Title",
