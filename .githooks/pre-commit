@@ -1,0 +1,4 @@
+#!/usr/bin/env sh
+
+docker compose run --rm --no-deps pc-game-library node scripts/bump-version.js
+git add package.json

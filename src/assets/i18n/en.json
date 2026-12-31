@@ -18,7 +18,8 @@
     "language": "Language",
     "backup": "Backup",
     "backupRunning": "Backup in progress...",
-    "backupNone": "No backup available"
+    "backupNone": "No backup available",
+    "releasedVersion": "Released version:"
   },
   "list": {
     "search": "Search game...",

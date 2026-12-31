@@ -15,6 +15,7 @@ import { BackupService } from './core/services/backup.service';
 import { BackupDatePipe } from './shared/pipes/backup-date.pipe';
 import { MatIconRegistry } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import packageJson from '../../package.json';
 
 @Component({
   selector: 'app-root',
@@ -40,6 +41,8 @@ export class AppComponent implements OnInit {
   theme = inject(ThemeService);
   backup = inject(BackupService);
   private transloco = inject(TranslocoService);
+
+  readonly appVersion = packageJson.version;
 
   @ViewChild('sidenav') sidenav!: MatSidenav;
 
