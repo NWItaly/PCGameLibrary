@@ -29,18 +29,18 @@ export class BackupService {
     const existingBackups = await this.fetchBackupList();
     this.backups.set(existingBackups);
 
-    if (this.isTodayAlreadyBackedUp(existingBackups)) {
-      return;
-    }
-
-    this.isRunning.set(true);
+    const alreadyBackedUpToday = this.isTodayAlreadyBackedUp(existingBackups);
+    let backupsToPrune = existingBackups;
     try {
-      await this.createBackup();
-      // Drive impiega qualche istante ad indicizzare il file appena copiato
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      const updated = await this.fetchBackupList();
-      await this.pruneOldBackups(updated);
-      console.log('updated backups:', updated);
+      if (!alreadyBackedUpToday) {
+        this.isRunning.set(true);
+        await this.createBackup();
+        // Drive impiega qualche istante ad indicizzare il file appena copiato
+        await new Promise(resolve => setTimeout(resolve, 2000));
+        backupsToPrune = await this.fetchBackupList();
+      }
+
+      await this.pruneOldBackups(backupsToPrune);
       const final = await this.fetchBackupList();
       this.backups.set(final);
     } finally {
@@ -57,7 +57,7 @@ export class BackupService {
     const fields = encodeURIComponent('files(id,name,createdTime)');
 
     const res = await fetch(
-      `https://www.googleapis.com/drive/v3/files?q=${query}&fields=${fields}&pageSize=20&corpora=user`,
+      `https://www.googleapis.com/drive/v3/files?q=${query}&fields=${fields}&pageSize=1000&corpora=user`,
       { headers: { Authorization: `Bearer ${token}` } }
     );
 
@@ -103,10 +103,14 @@ export class BackupService {
     const token = this.auth.accessToken();
 
     for (const backup of toDelete) {
-      await fetch(`https://www.googleapis.com/drive/v3/files/${backup.id}`, {
+      const res = await fetch(`https://www.googleapis.com/drive/v3/files/${backup.id}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` },
       });
+
+      if (!res.ok) {
+        throw new Error(`Drive delete error: ${res.status}`);
+      }
     }
   }
 
