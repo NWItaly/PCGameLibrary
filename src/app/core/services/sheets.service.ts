@@ -1,7 +1,7 @@
 // sheets.service.ts
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { from, Observable, map, switchMap, shareReplay } from 'rxjs';
+import { EMPTY, expand, from, Observable, map, switchMap, shareReplay, toArray } from 'rxjs';
 import { AuthService } from './auth.service';
 import {
   Game,
@@ -78,7 +78,7 @@ export class SheetsService {
               { length: SHEET_COLUMN_COUNT },
               (_, idx) => row[idx] ?? null
             );
-            return {
+            const game: Game = {
               rowIndex: i + 2,
               id: str(r[SHEET_COLUMNS.id]) || `row-${i + 2}`,
               title: str(r[SHEET_COLUMNS.title]),
@@ -102,30 +102,44 @@ export class SheetsService {
               error: str(r[SHEET_COLUMNS.error]),
               requiredAge: str(r[SHEET_COLUMNS.requiredAge]),
             };
+            game.dataHash = this.hashGame(game);
+            return game;
           });
         })
       )
     );
   }
 
-  /** Legge tutti i record IDSteam/data/json salvati nel foglio "json". */
+  /** Legge i record IDSteam/data/json in blocchi da 50 righe. */
   getSteamJsonRows(): Observable<{ steamId: string; json: string }[]> {
-    const url = `${BASE}/${this.spreadsheetId}/values/json!A2:C`
-      + '?valueRenderOption=UNFORMATTED_VALUE';
+    const readPage = (startRow: number): Observable<{ rows: any[][]; nextStartRow: number }> => {
+      const endRow = startRow + 49;
+      const url = `${BASE}/${this.spreadsheetId}/values/json!A${startRow}:C${endRow}`
+        + '?valueRenderOption=UNFORMATTED_VALUE';
+      return this.withValidToken(() =>
+        this.http.get<any>(url, { headers: this.headers })
+      ).pipe(map(res => ({
+        rows: res.values ?? [],
+        nextStartRow: endRow + 1,
+      })));
+    };
 
-    return this.withValidToken(() =>
-      this.http.get<any>(url, { headers: this.headers }).pipe(
-        map(res => (res.values ?? [])
-          .map((row: any[]) => ({
-            steamId: row[0] == null ? '' : String(row[0]).trim(),
-            data: row[1] == null ? '' : String(row[1]),
-            json: row[2] == null ? '' : String(row[2])
-          }))
-          .filter((row: { steamId: string; json: string }) =>
-            row.steamId !== '' && row.json !== ''
-          )
+    return readPage(2).pipe(
+      expand(page => page.rows.length === 50
+        ? readPage(page.nextStartRow)
+        : EMPTY
+      ),
+      map(page => page.rows
+        .map((row: any[]) => ({
+          steamId: row[0] == null ? '' : String(row[0]).trim(),
+          json: row[2] == null ? '' : String(row[2]),
+        }))
+        .filter((row: { steamId: string; json: string }) =>
+          row.steamId !== '' && row.json !== ''
         )
-      )
+      ),
+      toArray(),
+      map(pages => pages.flat())
     );
   }
 
@@ -204,6 +218,7 @@ export class SheetsService {
    */
   updateGame(game: Game): Observable<any> {
     if (!game.rowIndex) throw new Error('updateGame: rowIndex mancante');
+    if (game.dataHash === this.hashGame(game)) return from([undefined]);
     return this.withValidToken(() => this.writeGameCells(game, game.rowIndex!));
   }
 
@@ -260,6 +275,37 @@ export class SheetsService {
   }
 
   // ── HELPERS PRIVATI ─────────────────────────────────────────────────────────
+
+  /** Hash deterministico dei campi persistiti nel record gioco. */
+  private hashGame(game: Game): string {
+    const data = [
+      game.title,
+      game.platform ?? '',
+      game.price ?? '',
+      game.buyDate ?? '',
+      game.buyYear ?? '',
+      game.steamId ?? '',
+      game.features.join(','),
+      game.genres.join(','),
+      game.italianSupport ? 'Sì' : 'No',
+      game.vR ? 'Sì' : 'No',
+      game.releaseDate ?? '',
+      game.stateStefano ?? '',
+      game.stateErica ?? '',
+      game.stateAlessandro ?? '',
+      game.image ?? '',
+      game.rating ?? '',
+      game.error ?? '',
+      game.requiredAge ?? '',
+    ].join('\u001f');
+
+    let hash = 2166136261;
+    for (let i = 0; i < data.length; i++) {
+      hash ^= data.charCodeAt(i);
+      hash = Math.imul(hash, 16777619);
+    }
+    return (hash >>> 0).toString(16).padStart(8, '0');
+  }
 
   /** Crea il foglio "json" con intestazione se non esiste già. */
   private ensureJsonSheet(): Observable<void> {

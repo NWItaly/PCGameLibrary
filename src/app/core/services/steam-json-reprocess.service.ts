@@ -6,6 +6,7 @@ import { BulkOperationService } from './bulk-operation.service';
 import { Game } from '../models/game.model';
 
 const OPERATION_NAME = 'Rielaborazione JSON Steam';
+const SAVE_THROTTLE_MS = 1200;
 
 @Injectable({ providedIn: 'root' })
 export class SteamJsonReprocessService {
@@ -76,6 +77,8 @@ export class SteamJsonReprocessService {
                     message: err?.message ?? String(err),
                 });
             }
+
+            await this.delay(SAVE_THROTTLE_MS);
         }
 
         this.bulk.complete();
@@ -83,5 +86,9 @@ export class SteamJsonReprocessService {
 
     abort(): void {
         this.abortRequested = true;
+    }
+
+    private delay(ms: number): Promise<void> {
+        return new Promise(resolve => setTimeout(resolve, ms));
     }
 }

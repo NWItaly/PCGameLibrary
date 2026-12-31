@@ -3,6 +3,7 @@
 export interface Game {
   rowIndex?: number;       // riga 1-based nel foglio (intestazione esclusa)
   id: string;
+  dataHash?: string;       // hash runtime dei dati: usato per evitare scritture inutili
   title: string;
   platform?: string;
   price?: number;
