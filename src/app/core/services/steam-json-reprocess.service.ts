@@ -63,12 +63,16 @@ export class SteamJsonReprocessService {
                     requiredAge: data.requiredAge,
                     error: '',
                 };
-                await firstValueFrom(this.sheets.updateGame(updatedGame));
+                const saved = await firstValueFrom(this.sheets.updateGame(updatedGame));
                 this.bulk.recordResult({
                     id: game.id,
                     title: game.title,
-                    status: 'success',
+                    status: saved ? 'success' : 'skipped',
+                    message: saved ? undefined : 'Dati già aggiornati',
                 });
+                if (saved) {
+                    await this.delay(SAVE_THROTTLE_MS);
+                }
             } catch (err: any) {
                 this.bulk.recordResult({
                     id: game.id,
@@ -78,7 +82,6 @@ export class SteamJsonReprocessService {
                 });
             }
 
-            await this.delay(SAVE_THROTTLE_MS);
         }
 
         this.bulk.complete();

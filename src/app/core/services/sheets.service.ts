@@ -216,10 +216,11 @@ export class SheetsService {
    * - F, col. 5:  buyYear  → ARRAYFORMULA calcola ANNO(E)
    * - Q, col. 16: image    → formula =IMAGE(…) calcolata dal foglio
    */
-  updateGame(game: Game): Observable<any> {
+  updateGame(game: Game): Observable<boolean> {
     if (!game.rowIndex) throw new Error('updateGame: rowIndex mancante');
-    if (game.dataHash === this.hashGame(game)) return from([undefined]);
-    return this.withValidToken(() => this.writeGameCells(game, game.rowIndex!));
+    if (game.dataHash === this.hashGame(game)) return from([false]);
+    return this.withValidToken(() => this.writeGameCells(game, game.rowIndex!))
+      .pipe(map(() => true));
   }
 
   deleteGame(rowIndex: number): Observable<any> {
