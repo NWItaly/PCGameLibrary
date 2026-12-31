@@ -156,6 +156,15 @@ export class GameListComponent {
     this.viewMode.set(mode);
   }
 
+  scrollToTop(): void {
+    const scrollContainer = document.querySelector<HTMLElement>('mat-sidenav-content');
+    if (scrollContainer) {
+      scrollContainer.scrollTo({ top: 0, behavior: 'smooth' });
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }
+
   /**
    * Seleziona il campo di ordinamento.
    * Se il campo è già attivo inverte la direzione, altrimenti imposta asc.

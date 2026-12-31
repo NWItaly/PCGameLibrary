@@ -55,6 +55,14 @@
   margin: 0;
 }
 
+/* Pulsante "Torna su" — fisso sopra il pulsante di aggiunta */
+.back-to-top-fab {
+  position: fixed;
+  bottom: 88px;
+  right: 24px;
+  z-index: 200;
+}
+
 /* FAB "Aggiungi gioco" — fisso in basso a destra */
 .add-fab {
   position: fixed;

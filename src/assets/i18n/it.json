@@ -30,7 +30,8 @@
     "empty": "Nessun gioco trovato.",
     "noLoggedIn": "Accedi per vedere la tua libreria.",
     "emptySearch": "Nessun risultato per \"{{ query }}\".",
-    "sort": "Ordina per"
+    "sort": "Ordina per",
+    "backToTop": "Torna su"
   },
   "sort": {
     "title": "Titolo",

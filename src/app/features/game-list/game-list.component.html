@@ -154,6 +154,11 @@
   }
 </div>
 
+<button mat-raised-button color="primary" class="back-to-top-fab" [matTooltip]="'list.backToTop' | transloco"
+  [attr.aria-label]="'list.backToTop' | transloco" (click)="scrollToTop()">
+  <mat-icon>arrow_upward</mat-icon>
+</button>
+
 <!-- FAB "Aggiungi gioco" — visibile solo se loggato -->
 @if (auth.isLoggedIn()) {
 <button mat-raised-button color="primary" [matMenuTriggerFor]="addMenu" class="add-fab">
