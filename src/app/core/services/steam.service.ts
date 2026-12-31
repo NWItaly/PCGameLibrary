@@ -29,9 +29,10 @@ interface SteamRawData {
   categories?: { id: number; description: string }[];
   required_age: string | number;
   ratings?: {
-    pegi?: { required_age?: string | number };
-    esrb?: { required_age?: string | number };
-    usk?: { required_age?: string | number };
+    [agency: string]: {
+      required_age?: string | number;
+      rating?: string | number;
+    } | undefined;
   };
 }
 
@@ -216,6 +217,19 @@ export class SteamService {
         return String(c);
       }
     }
+
+    let highestAge = 0;
+    for (const rating of Object.values(ratings ?? {})) {
+      const ageValue = rating?.required_age ?? rating?.rating;
+      if (ageValue === undefined || ageValue === null) continue;
+
+      const age = Number(String(ageValue).trim());
+      if (Number.isFinite(age) && age > highestAge) {
+        highestAge = age;
+      }
+    }
+
+    if (highestAge > 0) return String(highestAge);
     return '';
   }
 
