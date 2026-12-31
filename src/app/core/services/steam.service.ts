@@ -206,9 +206,9 @@ export class SteamService {
   private extractRequiredAge(d: SteamRawData): string {
     const ratings = d.ratings;
     const candidates = [
-      ratings?.pegi?.required_age,
-      ratings?.esrb?.required_age,
-      ratings?.usk?.required_age,
+      ratings?.['pegi']?.required_age,
+      ratings?.['esrb']?.required_age,
+      ratings?.['usk']?.required_age,
       d.required_age,
     ];
 
